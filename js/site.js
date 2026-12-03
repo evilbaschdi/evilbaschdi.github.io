@@ -243,3 +243,89 @@ if (year) {
 
 setLanguage(preferredLanguage);
 setTheme(localStorage.getItem("evilbaschdi-theme") === "light" ? "light" : "dark", false);
+
+function enableDecemberSnow() {
+  if (new Date().getMonth() !== 11) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "snowfall-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    zIndex: "999"
+  });
+  document.body.appendChild(canvas);
+
+  const context = canvas.getContext("2d");
+  let width = 0;
+  let height = 0;
+  let flakes = [];
+  let animationFrame = 0;
+
+  function resize() {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+    const targetCount = Math.min(110, Math.max(35, Math.round(width / 14)));
+    flakes = Array.from({ length: targetCount }, () => createFlake(true));
+  }
+
+  function createFlake(randomY = false) {
+    const size = 1.5 + Math.random() * 3.2;
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -size * 2,
+      size,
+      speed: 0.45 + Math.random() * 1.25,
+      drift: -0.35 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      opacity: 0.45 + Math.random() * 0.5
+    };
+  }
+
+  function draw(time) {
+    context.clearRect(0, 0, width, height);
+
+    for (let index = 0; index < flakes.length; index++) {
+      const flake = flakes[index];
+      flake.y += flake.speed;
+      flake.x += flake.drift + Math.sin(time * 0.0008 + flake.phase) * 0.25;
+
+      if (flake.y > height + flake.size || flake.x < -20 || flake.x > width + 20) {
+        flakes[index] = createFlake(false);
+        continue;
+      }
+
+      context.beginPath();
+      context.arc(flake.x, flake.y, flake.size, 0, Math.PI * 2);
+      context.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
+      context.fill();
+    }
+
+    animationFrame = window.requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      window.cancelAnimationFrame(animationFrame);
+    } else {
+      animationFrame = window.requestAnimationFrame(draw);
+    }
+  });
+  animationFrame = window.requestAnimationFrame(draw);
+}
+
+enableDecemberSnow();
