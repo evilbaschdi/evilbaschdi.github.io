@@ -282,35 +282,80 @@ function enableDecemberSnow() {
   }
 
   function createFlake(randomY = false) {
-    const size = 1.5 + Math.random() * 3.2;
+    const depth = Math.random();
+    const size = 1.2 + depth * 3.4;
     return {
       x: Math.random() * width,
       y: randomY ? Math.random() * height : -size * 2,
       size,
-      speed: 0.45 + Math.random() * 1.25,
-      drift: -0.35 + Math.random() * 0.7,
+      speed: 0.35 + depth * 1.35,
+      drift: (-0.35 + Math.random() * 0.7) * (0.55 + depth),
       phase: Math.random() * Math.PI * 2,
-      opacity: 0.45 + Math.random() * 0.5
+      opacity: 0.4 + depth * 0.42,
+      shape: Math.random() < 0.48 ? "crystal" : "dot",
+      rotation: Math.random() * Math.PI,
+      rotationSpeed: (Math.random() - 0.5) * 0.006
     };
+  }
+
+  function drawCrystal(flake) {
+    context.save();
+    context.translate(flake.x, flake.y);
+    context.rotate(flake.rotation);
+    context.lineWidth = Math.max(0.65, flake.size * 0.16);
+    context.lineCap = "round";
+    context.strokeStyle = context.fillStyle;
+    context.beginPath();
+
+    for (let arm = 0; arm < 6; arm++) {
+      const angle = arm * Math.PI / 3;
+      const branchX = Math.cos(angle) * flake.size * 0.58;
+      const branchY = Math.sin(angle) * flake.size * 0.58;
+      const branchLength = flake.size * 0.38;
+
+      context.moveTo(0, 0);
+      context.lineTo(Math.cos(angle) * flake.size, Math.sin(angle) * flake.size);
+
+      for (const direction of [-1, 1]) {
+        const branchAngle = angle + direction * Math.PI / 4;
+        context.moveTo(branchX, branchY);
+        context.lineTo(
+          branchX + Math.cos(branchAngle) * branchLength,
+          branchY + Math.sin(branchAngle) * branchLength
+        );
+      }
+    }
+
+    context.stroke();
+    context.restore();
   }
 
   function draw(time) {
     context.clearRect(0, 0, width, height);
+    const isLightTheme = document.documentElement.dataset.theme === "light";
 
     for (let index = 0; index < flakes.length; index++) {
       const flake = flakes[index];
       flake.y += flake.speed;
       flake.x += flake.drift + Math.sin(time * 0.0008 + flake.phase) * 0.25;
+      flake.rotation += flake.rotationSpeed;
 
       if (flake.y > height + flake.size || flake.x < -20 || flake.x > width + 20) {
         flakes[index] = createFlake(false);
         continue;
       }
 
-      context.beginPath();
-      context.arc(flake.x, flake.y, flake.size, 0, Math.PI * 2);
-      context.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
-      context.fill();
+      context.fillStyle = isLightTheme
+        ? `rgba(92, 119, 137, ${flake.opacity})`
+        : `rgba(226, 241, 252, ${flake.opacity})`;
+
+      if (flake.shape === "crystal") {
+        drawCrystal(flake);
+      } else {
+        context.beginPath();
+        context.arc(flake.x, flake.y, flake.size, 0, Math.PI * 2);
+        context.fill();
+      }
     }
 
     animationFrame = window.requestAnimationFrame(draw);
