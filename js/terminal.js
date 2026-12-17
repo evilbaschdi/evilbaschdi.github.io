@@ -62,6 +62,14 @@ Email: sebwalter@gmx.net`
         if (type === 'command') {
             const prompt = document.querySelector(".prompt").textContent;
             line.innerHTML = `<span class="prompt">${prompt}</span><span class="output-command">${content}</span>`;
+            const promptSpan = document.createElement('span');
+            promptSpan.className = 'prompt';
+            promptSpan.textContent = prompt;
+            const commandSpan = document.createElement('span');
+            commandSpan.className = 'output-command';
+            commandSpan.textContent = content;
+            line.appendChild(promptSpan);
+            line.appendChild(commandSpan);
         } else {
             line.innerHTML = content;
         }
