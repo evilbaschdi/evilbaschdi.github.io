@@ -313,6 +313,7 @@ function enableDecemberSnow() {
     phase: Math.random() * Math.PI * 2
   }));
   const fireworks = [];
+  let fireworkColorIndex = 0;
   const hasHolidaySparkles = today.getDate() >= 24 && today.getDate() <= 26;
   const hasNewYearFireworks = today.getDate() === 31;
   const snowCycleDuration = 60 * 1000;
@@ -449,7 +450,7 @@ function enableDecemberSnow() {
     context.save();
     context.globalAlpha = opacity;
     context.strokeStyle = color;
-    context.lineWidth = 1;
+    context.lineWidth = 1.5;
     context.lineCap = "round";
     context.beginPath();
     context.moveTo(x - size, y);
@@ -463,29 +464,34 @@ function enableDecemberSnow() {
   function drawHolidaySparkles(time, snowDepth, isLightTheme) {
     if (!hasHolidaySparkles) return;
 
-    const color = isLightTheme ? "#5a7043" : "#f8f8f5";
+    const color = isLightTheme ? "#946000" : "#ffd166";
     for (const sparkle of sparkles) {
-      const opacity = 0.35 + (Math.sin(time * 0.004 + sparkle.phase) + 1) * 0.3;
+      const opacity = 0.5 + (Math.sin(time * 0.004 + sparkle.phase) + 1) * 0.25;
       const x = sparkle.x * width;
       const y = height - snowDepth - 10 - sparkle.y * 48;
-      drawSparkle(x, y, 1.5 + opacity * 1.5, opacity, color);
+      drawSparkle(x, y, 2.5 + opacity * 2, opacity, color);
     }
   }
 
   function drawNewYearFireworks(now, snowDepth, isLightTheme) {
     if (!hasNewYearFireworks) return;
 
+    const colors = isLightTheme
+      ? ["#946000", "#b87500", "#315a83", "#9b3440"]
+      : ["#ffd166", "#fff0a6", "#4f78aa", "#bd4d58"];
     if (now >= nextRocketAt) {
+      const color = colors[fireworkColorIndex % colors.length];
+      fireworkColorIndex += 1;
       fireworks.push({
         startedAt: now,
         x: width * (0.18 + Math.random() * 0.64),
         targetY: height * (0.2 + Math.random() * 0.3),
-        phase: Math.random() * Math.PI
+        phase: Math.random() * Math.PI,
+        color
       });
       nextRocketAt = now + 2800;
     }
 
-    const colors = isLightTheme ? ["#5a7043", "#a45b00"] : ["#9ab66b", "#fff2a8"];
     for (let index = fireworks.length - 1; index >= 0; index--) {
       const rocket = fireworks[index];
       const age = now - rocket.startedAt;
@@ -495,9 +501,9 @@ function enableDecemberSnow() {
       }
 
       context.save();
-      context.strokeStyle = colors[index % colors.length];
-      context.fillStyle = colors[index % colors.length];
-      context.lineWidth = 2;
+      context.strokeStyle = rocket.color;
+      context.fillStyle = rocket.color;
+      context.lineWidth = 2.5;
       context.lineCap = "round";
 
       if (age < 1000) {
@@ -507,7 +513,7 @@ function enableDecemberSnow() {
         context.moveTo(rocket.x, y + 14);
         context.lineTo(rocket.x, y);
         context.stroke();
-        drawSparkle(rocket.x, y, 2.5, 0.9, colors[index % colors.length]);
+        drawSparkle(rocket.x, y, 2.5, 0.9, rocket.color);
       } else {
         const burstAge = age - 1000;
         const radius = burstAge * 0.065;
@@ -541,8 +547,8 @@ function enableDecemberSnow() {
         drawSparkle(
           x + Math.cos(angle) * length,
           baseline + Math.sin(angle) * length,
-          1.3,
-          0.35 + (Math.sin(phase) + 1) * 0.25,
+          1.8,
+          0.5 + (Math.sin(phase) + 1) * 0.25,
           colors[ray % colors.length]
         );
       }

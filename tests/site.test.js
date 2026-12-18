@@ -175,18 +175,36 @@ describe("December snow", () => {
       const holiday = loadSiteOnDate(new Date(`2026-12-${day}T12:00:00`));
       holiday.drawFrame();
       expect(holiday.context.stroke).toHaveBeenCalledTimes(14);
+      expect(holiday.context.strokeStyle).toBe("#ffd166");
     }
   });
 
   test("adds fireworks and sparkler effects on December 31", () => {
     const newYear = loadSiteOnDate(new Date("2026-12-31T23:59:00"));
+    const rocketColors = [];
+    newYear.context.stroke.mockImplementation(() => {
+      if (newYear.context.lineWidth === 2.5) {
+        rocketColors.push(newYear.context.strokeStyle);
+      }
+    });
+
     newYear.drawFrame();
     const launchStrokes = newYear.context.stroke.mock.calls.length;
+    expect(newYear.context.strokeStyle).toBe("#ffd166");
+    expect(rocketColors[rocketColors.length - 1]).toBe("#ffd166");
 
     jest.advanceTimersByTime(1100);
     newYear.drawFrame();
 
     expect(launchStrokes).toBeGreaterThan(0);
     expect(newYear.context.stroke.mock.calls.length).toBeGreaterThan(launchStrokes);
+
+    let delayUntilNextRocket = 1700;
+    for (const color of ["#fff0a6", "#4f78aa", "#bd4d58"]) {
+      jest.advanceTimersByTime(delayUntilNextRocket);
+      newYear.drawFrame();
+      expect(rocketColors[rocketColors.length - 1]).toBe(color);
+      delayUntilNextRocket = 2800;
+    }
   });
 });
